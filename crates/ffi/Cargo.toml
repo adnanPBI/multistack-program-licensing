@@ -1,0 +1,10 @@
+[package]
+name = "licensekit-ffi"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+[lib]
+name = "licensekit"
+crate-type = ["cdylib", "staticlib", "rlib"]
+[dependencies]
+licensekit-core = { path = "../core" }

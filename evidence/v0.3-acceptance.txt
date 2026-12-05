@@ -1,0 +1,38 @@
+LicenseKit v0.3.0 | 2026-12-05 | Verified results
+Remote Windows RND, Rust 1.88.0, MSVC VS2022 17.14.45
+Rust build: cargo test --workspace --offline; cargo build --release --locked --offline -p licensekit-ffi -p licensekit-issuer. Exit 0. 8 core + 1 ABI tests.
+Core SHA256 afde8cb0f990d887de9946e9a4536e2981f04daf5f5c0815ed69705f22542da4
+Managed SHA256 96dd160379f8fec7414ad722a9759165a17bc3f2639aeb05c5fd52a95599de
+FFI SHA256 cde8cacd559a454cb72e45f9ecb096f3c6f773cf93c4448923bbd114fc2049b0
+Cargo.lock SHA256 606441649052c634dd9bdab2d526bcd2077e12b329165ed97dfa3ed4fb1fba24
+WASM build: cargo build --release --locked --offline -p licensekit-wasm --target wasm32-unknown-unknown; wasm-bindgen CLI 0.2.100 nodejs and web generated. Node fixture verification + expiry PASS.
+Native HTTP test source transferred with SHA256 3c3138e32f4013749d0f2ce4390f0f03881db7585b2cba046f0fdb33c5b52093; ran actual native_acceptance.py on RND:
+ test_activation_response_loss OK
+ test_activation_restart_feature_release OK
+ test_activation_save_failure OK
+ test_denial_save_failure OK
+ test_dpapi_restart_and_corruption OK (actual Windows DPAPI)
+ test_invalid_clock_and_record OK
+ test_release_loss OK
+ test_revoked_and_blocked_restart OK
+Ran 8 tests in 0.817s. Exit 0.
+JS HTTP test source transferred with SHA256 23093f4837800aef1f8fe9ab8c95e1e09fd1cf4d3d220e8129d0a88c0ea78150; actual Rust WASM (not independent oracle):
+ activate, feature deny, restart, refresh, offline expiry, release PASS
+ activation response loss PASS
+ durable revocation PASS
+ failed activation persistence PASS
+ failed denial persistence PASS
+ release response loss PASS
+ rollback and corrupt store PASS
+ key pins/product scope PASS
+8/8, 0 failures, exit 0.
+Windows and WASM binary SHA256:
+licensekit.dll 6a455c75a12582ada01b3bbcf2709eb69839d05b4e2d4fc12b1dae5949ede049
+licensekit-issuer.exe 5db486d2ad897517b75f99d6f73ded7bbae8c15d217c66df835af865345cf498
+Node WASM 12085dde1ecf53a423ed3f6c18cd41e7c02cd45761a0a511d5085cae409ab13b
+Web WASM c42c38b714a26ac3555c360261d1034774218da91c28ffadbdd551b302f2476a
+Remote bundles under %TEMP%\LicenseKit-v030-acceptance\release-bundles\:
+LicenseKit-v0.3.0-Windows-WASM-client.zip (13 entries) SHA256 67384c5cfcd4f77e6b30af03f9a675c909f195f2c2b7eacf7594cb17055c027a
+LicenseKit-v0.3.0-private-issuer-Windows.zip (1 entry) SHA256 0dc06317975b9d8b7d58d529ab9b8cb8ce9f4c9b3720601a08ea5155c7669665
+Remote archive reads verified. No compiled binary transferred into this source ZIP.
+Local checks: 12/12 service tests; SQLite snapshot/overwrite guard; Swift source typecheck; C/JNI/C++ syntax; Kotlin compilation; Python compile; workflow YAML parse; build shell script syntax. See docs/ACCEPTANCE.md for remaining gates.

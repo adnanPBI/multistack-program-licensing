@@ -1,0 +1,122 @@
+name: LicenseKit SDK verification
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88.0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: cargo test --workspace --locked
+      - run: cargo build --release --locked -p licensekit-ffi -p licensekit-issuer
+      - run: cargo tree -p licensekit-ffi
+      - run: python tests/native_smoke.py
+      - run: pip install -r server/requirements.txt
+      - run: python tests/managed/native_acceptance.py
+        env:
+          PYTHONPATH: .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-${{ matrix.os }}
+          path: |
+            target/release/licensekit.dll
+            target/release/licensekit.dll.lib
+            target/release/licensekit.lib
+            target/release/liblicensekit.so
+            target/release/liblicensekit.dylib
+            target/release/liblicensekit.a
+            include/
+          if-no-files-found: error
+      - if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cc -std=c11 -Wall -Wextra -Werror -Iinclude examples/check.c -Ltarget/release -llicensekit -Wl,-rpath,"$PWD/target/release" -o /tmp/lk-c
+          c++ -std=c++17 -Wall -Wextra -Werror -Iinclude -Ibindings/cpp examples/check.cpp -Ltarget/release -llicensekit -Wl,-rpath,"$PWD/target/release" -o /tmp/lk-cpp
+          LK_C_CHECK=/tmp/lk-c LK_CPP_CHECK=/tmp/lk-cpp python tests/native_smoke.py
+      - if: runner.os == 'macOS'
+        run: swiftc -typecheck -I include bindings/swift/LicenseKit.swift bindings/swift/ManagedLicense.swift
+      - if: runner.os == 'Windows'
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - if: runner.os == 'Windows'
+        run: dotnet build bindings/dotnet/LicenseKit.csproj -c Release
+  wasm:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88.0
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: cargo build --release --locked -p licensekit-wasm --target wasm32-unknown-unknown
+      - run: cargo install wasm-bindgen-cli --version 0.2.100 --locked
+      - run: bash scripts/build-wasm.sh
+      - run: npx --yes --package typescript@5.8.3 tsc -p bindings/typescript/tsconfig.json
+      - run: |
+          node -e 'const fs=require("node:fs"),w=require("./dist/wasm/node/licensekit_wasm.js"); const b=fs.readFileSync("tests/fixture-request.json"); if(w.abi_version()!==1 || w.verify_json(b,1800000000)!==0 || w.verify_json(b,1800000060)!==8) process.exit(1);'
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install cryptography==46.0.4
+      - run: PYTHONPATH=. LK_WASM="$PWD/dist/wasm/node/licensekit_wasm.js" python tests/managed/run_js_http.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: licensekit-wasm
+          path: dist/wasm/
+          if-no-files-found: error
+  managed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r server/requirements.txt
+      - run: PYTHONPATH=. python -m unittest discover -s tests/managed -p 'test_*.py' -v
+      - run: PYTHONPATH=. python tests/managed/run_js_http.py
+      - run: node --test tests/managed/electron_store_test.mjs
+  apple:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.88.0
+      - run: swiftc -typecheck bindings/storage/AppleKeychainStore.swift
+      - run: clang -fobjc-arc -fsyntax-only -Iinclude -Ibindings/objc bindings/objc/LKVerifier.m bindings/objc/LKManaged.m
+      - run: bash scripts/build-apple.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: licensekit-apple
+          path: dist/apple/LicenseKit.xcframework
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: cargo install cargo-ndk --locked
+      - run: |
+          sdkmanager 'ndk;27.2.12479018' 'platforms;android-35'
+          export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          bash scripts/build-android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: licensekit-android
+          path: dist/android/jniLibs

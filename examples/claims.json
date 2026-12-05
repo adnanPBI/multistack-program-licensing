@@ -1,0 +1,11 @@
+{
+  "schema": 1,
+  "license_id": "customer-0001",
+  "product": "com.digitavision.example",
+  "tier": "professional",
+  "features": ["export", "automation"],
+  "issued_at": 0,
+  "not_before": 0,
+  "expires_at": null,
+  "device_id": null
+}

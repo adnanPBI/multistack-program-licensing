@@ -1,0 +1,10 @@
+[package]
+name = "licensekit-wasm"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+[lib]
+crate-type = ["cdylib", "rlib"]
+[dependencies]
+licensekit-core = { path = "../core" }
+wasm-bindgen.workspace = true

@@ -1,0 +1,1 @@
+{"name":"@licensekit/client","version":"0.3.0","type":"module","private":true,"exports":{".":"./index.js","./electron":"./electron.js"},"engines":{"node":">=20"},"types":"./index.d.ts"}

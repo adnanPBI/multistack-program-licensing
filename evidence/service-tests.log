@@ -1,0 +1,17 @@
+test_activation_lease_signature_replay_and_seat (test_service.ServiceTests.test_activation_lease_signature_replay_and_seat) ... ok
+test_admin_duplicate_id (test_service.ServiceTests.test_admin_duplicate_id) ... ok
+test_auth_and_bad_inputs (test_service.ServiceTests.test_auth_and_bad_inputs) ... ok
+test_concurrent_same_device (test_service.ServiceTests.test_concurrent_same_device) ... ok
+test_concurrent_seat_limit (test_service.ServiceTests.test_concurrent_seat_limit) ... ok
+test_device_revocation (test_service.ServiceTests.test_device_revocation) ... ok
+test_expiry_caps_lease (test_service.ServiceTests.test_expiry_caps_lease) ... ok
+test_persistence_and_secrets (test_service.ServiceTests.test_persistence_and_secrets) ... ok
+test_refresh_and_revocation (test_service.ServiceTests.test_refresh_and_revocation) ... ok
+test_release_idempotence_and_tombstone (test_service.ServiceTests.test_release_idempotence_and_tombstone) ... ok
+test_transaction_rollback_on_sign_failure (test_service.ServiceTests.test_transaction_rollback_on_sign_failure) ... ok
+test_wrong_product_invalid_code (test_service.ServiceTests.test_wrong_product_invalid_code) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 0.182s
+
+OK

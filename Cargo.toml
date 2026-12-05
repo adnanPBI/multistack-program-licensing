@@ -1,0 +1,19 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/ffi", "crates/issuer", "crates/wasm"]
+[workspace.package]
+version = "0.3.0"
+edition = "2021"
+rust-version = "1.88"
+[workspace.dependencies]
+base64 = "=0.22.1"
+ed25519-dalek = { version = "=2.2.0", default-features = false, features = ["std", "zeroize"] }
+serde = { version = "=1.0.219", features = ["derive"] }
+serde_json = "=1.0.140"
+rand_core = { version = "=0.6.4", features = ["getrandom"] }
+zeroize = "=1.8.1"
+wasm-bindgen = "=0.2.100"
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = "debuginfo"

@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "license_id": "test-license",
+  "product": "com.digitavision.example",
+  "tier": "professional",
+  "features": [
+    "export",
+    "automation"
+  ],
+  "issued_at": 1800000000,
+  "not_before": 1800000000,
+  "expires_at": 1800000060,
+  "device_id": "installation-001"
+}

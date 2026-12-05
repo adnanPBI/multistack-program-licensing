@@ -1,0 +1,38 @@
++ python3 tests/reference_vector.py
+test_key_id_tamper (__main__.WireTests.test_key_id_tamper) ... ok
+test_payload_tamper (__main__.WireTests.test_payload_tamper) ... ok
+test_signature_tamper (__main__.WireTests.test_signature_tamper) ... ok
+test_vector (__main__.WireTests.test_vector) ... ok
+test_wrong_public_key (__main__.WireTests.test_wrong_public_key) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.010s
+
+OK
++ python3 -m py_compile bindings/python/licensekit.py tests/native_smoke.py tests/reference_vector.py
++ gcc -std=c11 -Wall -Wextra -Werror -Iinclude -c examples/check.c -o /tmp/lk-qa/check.o
++ g++ -std=c++17 -Wall -Wextra -Werror -Iinclude -Ibindings/cpp -c examples/check.cpp -o /tmp/lk-qa/checkcpp.o
++ gcc -std=c11 -Wall -Wextra -Werror -Iinclude -I/usr/lib/jvm/default-java/include -I/usr/lib/jvm/default-java/include/linux -c bindings/kotlin/licensekit_jni.c -o /tmp/lk-qa/jni.o
++ kotlinc bindings/kotlin/LicenseKit.kt -d /tmp/lk-qa/kotlin.jar
++ javap -p -classpath /tmp/lk-qa/kotlin.jar com.licensekit.sdk.LicenseKit
+Compiled from "LicenseKit.kt"
+public final class com.licensekit.sdk.LicenseKit {
+  public static final com.licensekit.sdk.LicenseKit INSTANCE;
+  private static final boolean loaded;
+  private com.licensekit.sdk.LicenseKit();
+  private static final native int nativeAbiVersion();
+  private static final native int nativeVerify(byte[]);
+  public final int check(java.lang.String);
+  public final boolean allowed(java.lang.String);
+  static {};
+}
++ swiftc -typecheck -I include bindings/swift/LicenseKit.swift
++ tsc -p bindings/typescript/tsconfig.json
++ for f in scripts/*.sh
++ bash -n scripts/build-android.sh
++ for f in scripts/*.sh
++ bash -n scripts/build-apple.sh
++ for f in scripts/*.sh
++ bash -n scripts/build-native.sh
++ for f in scripts/*.sh
++ bash -n scripts/build-wasm.sh

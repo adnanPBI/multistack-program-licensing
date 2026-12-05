@@ -1,0 +1,10 @@
+test_key_id_tamper (__main__.WireTests.test_key_id_tamper) ... ok
+test_payload_tamper (__main__.WireTests.test_payload_tamper) ... ok
+test_signature_tamper (__main__.WireTests.test_signature_tamper) ... ok
+test_vector (__main__.WireTests.test_vector) ... ok
+test_wrong_public_key (__main__.WireTests.test_wrong_public_key) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.007s
+
+OK

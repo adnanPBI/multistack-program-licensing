@@ -1,0 +1,1 @@
+"""LicenseKit managed service."""

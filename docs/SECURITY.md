@@ -1,0 +1,30 @@
+> **v0.3 update:** Managed activation, seat enforcement, lease renewal, revocation, persistence recovery and storage adapters now exist. The limitations of offline licenses and local trust remain. See [ACCEPTANCE.md](ACCEPTANCE.md) for current coverage and unpassed security/production gates.
+
+# Security model and release boundaries
+
+## Format v1
+
+`LK1.<kid>.<payload>.<signature>` where payload is base64url without padding of UTF-8 JSON, signature is base64url without padding of the 64-byte Ed25519 signature. The exact signing message is ASCII `LicenseKit/v1` followed by NUL, then ASCII `kid`, a dot, and the original payload string. No JSON canonicalization is required by verifiers: the exact signed bytes are checked. The prefix and schema are validated. The 32-byte public key is base64url without padding. Only pre-pinned keys are accepted; tokens cannot choose an algorithm or supply their own trust anchors. Key IDs are unique within the host trust list. Strict Ed25519 verification uses ed25519-dalek's `verify_strict` API. No customer data is encrypted by a signature.
+
+Required claims: schema=1, license_id, product, tier, features, issued_at, not_before, expires_at, device_id. `expires_at` and `device_id` are explicitly nullable. Time is UTC Unix seconds; access is permitted from `not_before` inclusive until `expires_at` exclusive. Unknown and duplicate struct fields are rejected by typed deserialization. IDs are limited to 128 ASCII chars (`A-Z`, `a-z`, `0-9`, `-`, `_`, `:`, `.`; key IDs exclude dots). Features unique and at most 128; token <= 65536 bytes, request <= 131072 bytes, at most 16 trusted keys. The host selects the expected feature; feature names in a license cannot make the app execute code or grant anything not implemented in the host.
+
+## Trust boundaries
+
+- The issuer private key is generated using the OS CSPRNG, outside the client build, stored in an owner-controlled file, and never exported into a distributed SDK. This preview uses a raw private seed file rather than HSM/KMS. On Unix the tool creates mode 0600 and rejects group/other permissions when reading; Windows ACL management is a host/owner responsibility. Back up securely and practice rotation; lost key cannot issue under the same pin. Use dedicated keys per product or product group, not the fixture key.
+- Application product, trust pins, required feature, installation identity, and optional stored high-water time are trusted host inputs. Do not read them from the license, an untrusted request header, customer editable configuration or network response. If the attacker can replace the executable or native library, they can replace the checks. Use code signing, trusted library loading, protected feature execution and server authorization where relevant.
+- `device_id` is an optional opaque installation ID supplied by the host, not automatic hardware attestation. Generate a random app-scoped ID and keep it stable using platform secure storage. Copying/spoofing that ID can defeat binding. Changing devices requires reissue. Do not expose raw MAC, disk serial or other hardware identifiers in a token.
+- Clock rollback is optional: the host passes a previously securely persisted high-water timestamp. If now is more than 120 seconds behind it, deny; otherwise evaluate at max(now, last_seen). This prevents small rollback from extending validity if high-water is trustworthy. It does not stop deletion, rollback of both state and clock, VM snapshots, privileged adversaries, or malicious time from the web host. Never treat a browser clock as authoritative.
+- To use this feature, persist max(previous, now) after successful verification, before granting protected access; if save fails, deny protected access. Use atomic storage replacement and a per-app single-writer strategy. Do not reset high-water simply because a record is corrupt or a license was changed. A trusted-time recovery/support flow is required for legitimate forward-clock accidents. This kit does not supply secure-store adapters or automatic persistence. Store only needed data, avoid logging full tokens.
+- Perpetual/offline licenses cannot be instantly revoked without a newly trusted online decision. For subscriptions/offline grace, issue a signed short-lived lease with an explicit expiration; on renewal failure allow only the remaining signed time, never extend locally. This kit does not implement network renewals, seat counts, remote activation/deactivation, recovery from uncertain remote mutations, or a revocation service. Those are future components; no implied protection.
+- Browser and client-side JavaScript verification is a UX gate only; enforce premium APIs, seat usage and account entitlements on the server. Store billing/receipt policy must be reviewed for distributed mobile apps.
+
+## ABI contract
+
+`lk_abi_version()` returns 1. `lk_verify_json(ptr,len)` reads a caller-owned, immutable, accessible buffer; a bad pointer violating that contract is undefined behavior, not a recoverable error. Null, zero length and oversize are rejected before dereferencing. No allocation or secret passes the ABI. All nonzero statuses deny. The FFI uses catch_unwind for Rust panics; it cannot recover process-level failures. No signing API in the FFI. Version mismatch denies.
+
+## Release checklist (not executed in preview)
+
+- Resolve and audit transitive dependencies, generate reviewed Cargo.lock, use pinned compiler and CI action SHAs for hardened builds, generate SBOM and license notices.
+- Run Rust tests, actual issuer/native/WASM roundtrips, real native consumers per OS/architecture and device, corrupted-input/fuzz tests, and dependency/adversarial review.
+- Verify dynamic loading, code signatures, mobile ABI slices, Android release R8 and current page-size requirements; test install/update/uninstall and safe recovery.
+- Test wrong product, wrong key, signature tamper, feature denial, missing expiry, not-yet-valid, expiration, concurrent use and storage failures on real apps. Use separate production and test pins. Securely verify private key ACLs and backup recovery.

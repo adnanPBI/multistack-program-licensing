@@ -1,0 +1,59 @@
+TAP version 13
+# Verifier under test: independent Node cryptographic oracle (not Rust)
+# Subtest: activate, feature deny, restart, refresh, offline expiry, release
+ok 1 - activate, feature deny, restart, refresh, offline expiry, release
+  ---
+  duration_ms: 86.590477
+  type: 'test'
+  ...
+# Subtest: activation response loss: retry same credential, no additional seat
+ok 2 - activation response loss: retry same credential, no additional seat
+  ---
+  duration_ms: 21.708288
+  type: 'test'
+  ...
+# Subtest: revocation is durable; transient error cannot restore old grant
+ok 3 - revocation is durable; transient error cannot restore old grant
+  ---
+  duration_ms: 27.532303
+  type: 'test'
+  ...
+# Subtest: failed persistence after server activation cannot grant; recovery is same seat
+ok 4 - failed persistence after server activation cannot grant; recovery is same seat
+  ---
+  duration_ms: 15.806026
+  type: 'test'
+  ...
+# Subtest: failed denial save: restart does not regain old lease if offline
+ok 5 - failed denial save: restart does not regain old lease if offline
+  ---
+  duration_ms: 14.423012
+  type: 'test'
+  ...
+# Subtest: release response loss: durable deny marker and idempotent retry
+ok 6 - release response loss: durable deny marker and idempotent retry
+  ---
+  duration_ms: 17.777967
+  type: 'test'
+  ...
+# Subtest: rollback and corrupt store fail closed
+ok 7 - rollback and corrupt store fail closed
+  ---
+  duration_ms: 8.330497
+  type: 'test'
+  ...
+# Subtest: key pins and product scope; wrong signer cannot grant
+ok 8 - key pins and product scope; wrong signer cannot grant
+  ---
+  duration_ms: 10.351096
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 8
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 297.276579

@@ -1,0 +1,13 @@
+{
+  "token": "LK1.test-1.eyJzY2hlbWEiOjEsImxpY2Vuc2VfaWQiOiJ0ZXN0LWxpY2Vuc2UiLCJwcm9kdWN0IjoiY29tLmRpZ2l0YXZpc2lvbi5leGFtcGxlIiwidGllciI6InByb2Zlc3Npb25hbCIsImZlYXR1cmVzIjpbImV4cG9ydCIsImF1dG9tYXRpb24iXSwiaXNzdWVkX2F0IjoxODAwMDAwMDAwLCJub3RfYmVmb3JlIjoxODAwMDAwMDAwLCJleHBpcmVzX2F0IjoxODAwMDAwMDYwLCJkZXZpY2VfaWQiOiJpbnN0YWxsYXRpb24tMDAxIn0.3alVQogZR9KPwEdav2y3FMHO5pujbRHAQnNDquLMpvAWSBWdEST7WsNrK9wmRSen9VflGV0peQNNoE5DDm90Aw",
+  "trusted_keys": [
+    {
+      "kid": "test-1",
+      "public_key": "6kpsY-KcUgq-9VB7Ey7F-ZVHdq6-vnuSQh7qaRRG0iw"
+    }
+  ],
+  "product": "com.digitavision.example",
+  "device_id": "installation-001",
+  "feature": "export",
+  "last_seen_unix": null
+}
