@@ -111,12 +111,26 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - run: cargo install cargo-ndk --locked
-      - run: |
+      # Explicitly provision Android SDK command-line tools; hosted images may not include sdkmanager.
+      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: platform-tools
+      - run: cargo install cargo-ndk --version 4.1.2 --locked
+      - name: Build Android native libraries and JNI bridge
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager --version
           sdkmanager 'ndk;27.2.12479018' 'platforms;android-35'
           export ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.2.12479018"
+          test -f "$ANDROID_NDK_HOME/build/cmake/android.toolchain.cmake"
           bash scripts/build-android.sh
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            test -s "dist/android/jniLibs/$abi/liblicensekit.so"
+            test -s "dist/android/jniLibs/$abi/liblicensekit_jni.so"
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: licensekit-android
           path: dist/android/jniLibs
+          if-no-files-found: error
