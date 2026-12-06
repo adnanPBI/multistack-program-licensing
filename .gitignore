@@ -17,3 +17,7 @@ node_modules/
 *.pfx
 *.p12
 *.jks
+bindings/dotnet/bin/
+bindings/dotnet/obj/
+examples/host-dotnet/bin/
+examples/host-dotnet/obj/

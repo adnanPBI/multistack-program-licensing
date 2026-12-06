@@ -57,6 +57,11 @@ jobs:
           dotnet-version: '8.0.x'
       - if: runner.os == 'Windows'
         run: dotnet build bindings/dotnet/LicenseKit.csproj -c Release
+      - if: runner.os == 'Windows'
+        run: dotnet run --project examples/host-dotnet/HostExample.csproj -c Release -- selftest
+        env:
+          LK_ISSUER: ${{ github.workspace }}\target\release\licensekit-issuer.exe
+          LK_NATIVE_LIBRARY: ${{ github.workspace }}\target\release\licensekit.dll
   wasm:
     runs-on: ubuntu-latest
     steps:

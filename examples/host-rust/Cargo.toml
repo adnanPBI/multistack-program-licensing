@@ -1,0 +1,13 @@
+[package]
+name = "licensekit-host-example"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.88"
+publish = false
+
+[[bin]]
+name = "licensekit-host-example"
+path = "src/main.rs"
+
+[dependencies]
+licensekit-core = { path = "../../crates/core" }
