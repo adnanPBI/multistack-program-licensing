@@ -23,12 +23,14 @@ jobs:
       - run: python tests/pure_python_verify.py
       - run: python tests/python_hybrid_conformance.py
       - run: python tests/managed/pure_client_acceptance.py
+      - run: python tests/host/test_host_integration.py
       - run: python tests/managed/hybrid_recovery.py
         env:
           PYTHONPATH: .
       - run: python tests/managed/native_acceptance.py
         env:
           PYTHONPATH: .
+      - run: python tests/host/test_host_integration.py
       - uses: actions/upload-artifact@v4
         with:
           name: native-${{ matrix.os }}
@@ -95,6 +97,7 @@ jobs:
       - run: pip install -r server/requirements.txt -r bindings/python/requirements-pure.txt
       - run: python tests/pure_python_verify.py
       - run: python tests/managed/pure_client_acceptance.py
+      - run: python tests/host/test_host_integration.py
       - run: PYTHONPATH=. python -m unittest discover -s tests/managed -p 'test_*.py' -v
       - run: PYTHONPATH=. python tests/managed/run_js_http.py
       - run: node --test tests/managed/electron_store_test.mjs
