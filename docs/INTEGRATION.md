@@ -40,6 +40,8 @@ if (status == Status.Valid) { /* run export */ }
 
 Add `bindings/python/licensekit.py` to your app; load only an absolute trusted path to the Rust dynamic library. See the root README. For PyInstaller/Nuitka package the native binary in the correct architecture, restrict extraction/library paths, verify code signing and test frozen builds. Python checks can be patched; server-side authorization remains necessary for server resources.
 
+Python hybrid: see [HYBRID.md](HYBRID.md). Rust is the default. The optional Python engine uses PyNaCl/libsodium with the same strict key and signature policy as Rust and requires explicit selection; no verification denial or native load failure triggers fallback. Managed clients share the durable record format and require an exclusive operation lock for a storage namespace.
+
 ## Rust
 
 ```toml

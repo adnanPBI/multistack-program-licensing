@@ -175,6 +175,7 @@ name = "licensekit-core"
 version = "0.3.0"
 dependencies = [
  "base64",
+ "curve25519-dalek",
  "ed25519-dalek",
  "serde",
  "serde_json",

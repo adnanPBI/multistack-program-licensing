@@ -19,7 +19,13 @@ jobs:
       - run: cargo build --release --locked -p licensekit-ffi -p licensekit-issuer
       - run: cargo tree -p licensekit-ffi
       - run: python tests/native_smoke.py
-      - run: pip install -r server/requirements.txt
+      - run: python -m pip install -r server/requirements.txt -r bindings/python/requirements-pure.txt
+      - run: python tests/pure_python_verify.py
+      - run: python tests/python_hybrid_conformance.py
+      - run: python tests/managed/pure_client_acceptance.py
+      - run: python tests/managed/hybrid_recovery.py
+        env:
+          PYTHONPATH: .
       - run: python tests/managed/native_acceptance.py
         env:
           PYTHONPATH: .
@@ -86,7 +92,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: pip install -r server/requirements.txt
+      - run: pip install -r server/requirements.txt -r bindings/python/requirements-pure.txt
+      - run: python tests/pure_python_verify.py
+      - run: python tests/managed/pure_client_acceptance.py
       - run: PYTHONPATH=. python -m unittest discover -s tests/managed -p 'test_*.py' -v
       - run: PYTHONPATH=. python tests/managed/run_js_http.py
       - run: node --test tests/managed/electron_store_test.mjs

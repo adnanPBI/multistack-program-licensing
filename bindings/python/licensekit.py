@@ -23,9 +23,12 @@ class LicenseKit:
         self.lib.lk_verify_json.restype = ctypes.c_int32
 
     def check(self, token, trusted_keys, product, device_id=None, feature=None, last_seen_unix=None, lease_max_seconds=None):
-        request = json.dumps(dict(token=token, trusted_keys=trusted_keys, product=product,
-            device_id=device_id, feature=feature, last_seen_unix=last_seen_unix, lease_max_seconds=lease_max_seconds),
-            separators=(',', ':'), ensure_ascii=False).encode('utf-8')
+        try:
+            request = json.dumps(dict(token=token, trusted_keys=trusted_keys, product=product,
+                device_id=device_id, feature=feature, last_seen_unix=last_seen_unix, lease_max_seconds=lease_max_seconds),
+                separators=(',', ':'), ensure_ascii=False, allow_nan=False).encode('utf-8')
+        except (ValueError, TypeError, RecursionError):
+            return Status.INVALID_INPUT
         if len(request) > 131072: return Status.INVALID_INPUT
         buf = ctypes.create_string_buffer(request)
         result = self.lib.lk_verify_json(buf, len(request))

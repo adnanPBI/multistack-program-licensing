@@ -9,5 +9,6 @@ issuer = []
 [dependencies]
 base64.workspace = true
 ed25519-dalek.workspace = true
+curve25519-dalek = { version = "=4.1.3", default-features = false }
 serde.workspace = true
 serde_json.workspace = true
