@@ -40,6 +40,8 @@ if (status == Status.Valid) { /* run export */ }
 
 Add `bindings/python/licensekit.py` to your app; load only an absolute trusted path to the Rust dynamic library. See the root README. For PyInstaller/Nuitka package the native binary in the correct architecture, restrict extraction/library paths, verify code signing and test frozen builds. Python checks can be patched; server-side authorization remains necessary for server resources.
 
+Pure-Python alternative: `bindings/python/licensekit_pure.py` verifies the same `LK1` format in-process with `cryptography`, no native library. It exposes the same `LicenseKit.check(...)`/`Status` surface plus `verify_json_at(bytes, now)` and `issue(kid, private_key, claims)` for tests. Use it where a Rust build is impractical, not as a replacement for server-side enforcement. Known gap: it does not reject small-order ("weak") trusted public keys, which the Rust core does; pin only keys you generated. Run `python tests/pure_python_verify.py` for its parity suite.
+
 ## Rust
 
 ```toml
