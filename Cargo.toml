@@ -1,6 +1,12 @@
 [workspace]
 resolver = "2"
-members = ["crates/core", "crates/ffi", "crates/issuer", "crates/wasm"]
+members = [
+    "crates/core",
+    "crates/ffi",
+    "crates/issuer",
+    "crates/wasm",
+    "examples/host-rust",
+]
 [workspace.package]
 version = "0.3.0"
 edition = "2021"
