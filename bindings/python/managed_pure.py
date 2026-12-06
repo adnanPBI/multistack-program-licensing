@@ -16,9 +16,7 @@ import copy
 import json
 import secrets
 import time
-import urllib.error
-import urllib.parse
-import urllib.request
+import threading
 import uuid
 
 import licensekit_pure as lk
@@ -31,54 +29,7 @@ _PHASES = {"activating", "active", "refreshing", "blocked", "releasing"}
 
 # ------------------------------------------------------------------ transport
 
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
-
-
-class HttpTransport:
-    """TLS-only JSON POST transport; loopback HTTP is opt-in for development."""
-
-    def __init__(self, base: str, allow_loopback_http: bool = False, timeout: int = 10):
-        parsed = urllib.parse.urlsplit(base)
-        self.base = base.rstrip("/")
-        self.timeout = timeout
-        loopback = parsed.hostname in ("localhost", "127.0.0.1", "::1")
-        if (
-            parsed.username
-            or parsed.password
-            or parsed.query
-            or parsed.fragment
-            or not parsed.hostname
-            or not (
-                parsed.scheme == "https"
-                or (allow_loopback_http and parsed.scheme == "http" and loopback)
-            )
-        ):
-            raise ValueError("HTTPS required")
-        self.opener = urllib.request.build_opener(NoRedirect())
-
-    def post(self, route: str, body: dict) -> dict:
-        if route not in ("activate", "refresh", "deactivate"):
-            raise ValueError("invalid route")
-        request = urllib.request.Request(
-            self.base + "/v1/" + route,
-            data=json.dumps(body).encode(),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        try:
-            with self.opener.open(request, timeout=self.timeout) as response:
-                raw = response.read(LIMIT + 1)
-                if len(raw) > LIMIT:
-                    return {"ok": False}
-                return {"ok": True, "data": json.loads(raw)}
-        except urllib.error.HTTPError as exc:
-            return {"ok": False, "transient": exc.code >= 500 or exc.code in (408, 429)}
-        except (urllib.error.URLError, TimeoutError, OSError):
-            return {"ok": False, "transient": True}
-        except (ValueError, UnicodeError):
-            return {"ok": False}
+from managed import HttpTransport
 
 
 class MemoryStore:
@@ -86,6 +37,10 @@ class MemoryStore:
 
     def __init__(self):
         self._state = None
+        self._lock = threading.Lock()
+
+    def operation_lock(self):
+        return self._lock
 
     def load(self):
         return copy.deepcopy(self._state)
@@ -125,8 +80,9 @@ def _empty(product: str, seen: int) -> dict:
 
 def _validate_state(product: str, state: dict) -> None:
     if (
-        state.get("version") != 1
-        or state.get("version") is True
+        not isinstance(state, dict)
+        or type(state.get("version")) is not int
+        or state.get("version") != 1
         or state.get("product") != product
     ):
         raise LicenseError(Status.INVALID_INPUT)
@@ -147,7 +103,7 @@ def _validate_state(product: str, state: dict) -> None:
         raise LicenseError(Status.INVALID_INPUT)
     if phase == "active":
         token = state.get("token")
-        if not isinstance(token, str) or not token or len(token) > lk.MAX_TOKEN:
+        if not isinstance(token, str) or not token or len(token.encode("utf-8")) > lk.MAX_TOKEN:
             raise LicenseError(Status.INVALID_TOKEN)
 
 
@@ -200,11 +156,17 @@ class ManagedLicense:
             lambda: (str(uuid.uuid4()), secrets.token_urlsafe(32))
         )
         self.clock = clock
+        self.lock = threading.Lock()
+        if not callable(getattr(store, "operation_lock", None)):
+            raise ValueError("managed storage requires exclusive operation_lock()")
 
     # -- clock and verification ------------------------------------------------
 
     def _now(self, state: dict) -> int:
-        current = int(self.clock())
+        raw = self.clock()
+        if isinstance(raw, bool) or not isinstance(raw, (int, float)) or not 0 <= raw <= MAX_TIME:
+            raise LicenseError(Status.CLOCK_INVALID)
+        current = int(raw)
         _time(current)
         if _time(state["last_seen_unix"]) - current > 120:
             raise LicenseError(Status.CLOCK_ROLLBACK)
@@ -229,6 +191,13 @@ class ManagedLicense:
 
     def _load(self) -> dict:
         state = self.store.load()
+        if state is not None:
+            try:
+                raw = json.dumps(state, ensure_ascii=False, allow_nan=False).encode("utf-8")
+            except (ValueError, TypeError, RecursionError):
+                raise LicenseError(Status.INTERNAL) from None
+            if len(raw) > LIMIT:
+                raise LicenseError(Status.INTERNAL)
         if state is None:
             return _empty(self.product, 0)
         return state
@@ -240,7 +209,7 @@ class ManagedLicense:
         ):
             raise LicenseError(Status.INVALID_TOKEN)
         token = data["token"]
-        if not isinstance(token, str) or len(token) > lk.MAX_TOKEN:
+        if not isinstance(token, str) or len(token.encode("utf-8")) > lk.MAX_TOKEN:
             raise LicenseError(Status.INVALID_TOKEN)
         current = self._now(state)
         next_state = {
@@ -381,8 +350,9 @@ class ManagedLicense:
 
     def execute(self, op: str, activation_code=None, feature=None) -> Status:
         try:
-            self._dispatch(op, activation_code, feature)
-            return Status.VALID
+            with self.lock, self.store.operation_lock():
+                self._dispatch(op, activation_code, feature)
+                return Status.VALID
         except LicenseError as exc:
             return exc.status
         except Exception:  # noqa: BLE001 - deny by default

@@ -16,6 +16,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import licensekit_pure as lk  # noqa: E402
 from licensekit_pure import Status  # noqa: E402
 import reference_vector  # noqa: E402
+from pure_signing import generate_keypair, issue
 
 BASE = ROOT / "tests"
 REQ = json.loads((BASE / "fixture-request.json").read_text())
@@ -133,7 +134,7 @@ class FixtureTests(unittest.TestCase):
 
 class ClaimsValidationTests(unittest.TestCase):
     def setUp(self):
-        self.private, self.public = lk.generate_keypair()
+        self.private, self.public = generate_keypair()
         self.kid = "test-1"
         self.keys = [dict(kid=self.kid, public_key=self.public)]
 
@@ -173,7 +174,7 @@ class ClaimsValidationTests(unittest.TestCase):
 
 class IssuerRoundTripTests(unittest.TestCase):
     def test_python_issue_verifies_and_matches_reference(self):
-        private, public = lk.generate_keypair()
+        private, public = generate_keypair()
         claims = dict(
             schema=1,
             license_id="roundtrip",
@@ -185,7 +186,7 @@ class IssuerRoundTripTests(unittest.TestCase):
             expires_at=NOW + 3600,
             device_id="device-9",
         )
-        token = lk.issue("kid-1", private, claims)
+        token = issue("kid-1", private, claims)
         req = dict(
             token=token,
             trusted_keys=[dict(kid="kid-1", public_key=public)],
@@ -199,15 +200,15 @@ class IssuerRoundTripTests(unittest.TestCase):
         )
 
     def test_issue_rejects_invalid_kid(self):
-        private, _ = lk.generate_keypair()
+        private, _ = generate_keypair()
         claims = clone(CLAIMS)
         with self.assertRaises(lk.LicenseError):
-            lk.issue("bad.kid", private, claims)
+            issue("bad.kid", private, claims)
 
 
 class DropInTests(unittest.TestCase):
     def test_ctypes_compatible_check(self):
-        private, public = lk.generate_keypair()
+        private, public = generate_keypair()
         now = int(time.time())
         claims = dict(
             schema=1,
@@ -220,9 +221,11 @@ class DropInTests(unittest.TestCase):
             expires_at=now + 300,
             device_id="dev-1",
         )
-        token = lk.issue("kid-1", private, claims)
+        token = issue("kid-1", private, claims)
         keys = [dict(kid="kid-1", public_key=public)]
-        kit = lk.LicenseKit("ignored/path.dll")
+        kit = lk.LicenseKit()
+        with self.assertRaises(ValueError):
+            lk.LicenseKit("ignored/path.dll")
         self.assertEqual(kit.abi_version, lk.ABI_VERSION)
         self.assertEqual(
             kit.check(token, keys, "com.example.app", "dev-1", "export"),

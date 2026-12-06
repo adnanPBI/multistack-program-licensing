@@ -1,5 +1,6 @@
 import base64, concurrent.futures, io, json, sqlite3, tempfile, time, unittest
 from pathlib import Path
+from contextlib import closing
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.exceptions import InvalidSignature
 from server.license_service import Service, secret, digest
@@ -66,7 +67,7 @@ class ServiceTests(unittest.TestCase):
     def test_concurrent_same_device(self):
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex: status=list(ex.map(lambda _:self.call('activate',self.a)[0],range(12)))
         self.assertEqual(status,[200]*12)
-        with sqlite3.connect(self.db) as c:self.assertEqual(c.execute("select count(*) from audit where action='device_activated'").fetchone()[0],1)
+        with closing(sqlite3.connect(self.db)) as c:self.assertEqual(c.execute("select count(*) from audit where action='device_activated'").fetchone()[0],1)
     def test_auth_and_bad_inputs(self):
         self.assertEqual(request(self.s,'/v1/admin/licenses',self.spec)[0],401)
         self.assertEqual(request(self.s,'/v1/admin/licenses',self.spec,secret())[0],401)
@@ -80,7 +81,7 @@ class ServiceTests(unittest.TestCase):
         self.call('activate',self.a)
         self.s=Service(self.db,self.key,'managed-v1',self.admin,60,lambda:self.now)
         self.assertEqual(self.call('refresh',self.auth())[0],200)
-        with sqlite3.connect(self.db) as c:
+        with closing(sqlite3.connect(self.db)) as c:
             data='\n'.join(c.iterdump());self.assertIn(digest(self.a['device_secret']),data)
             self.assertNotIn(self.a['device_secret'],data);self.assertNotIn(self.a['activation_code'],data);self.assertNotIn(self.admin,data)
         _,d=self.admin_call('devices',{'license_id':self.l['license_id']});self.assertNotIn('secret_hash',json.dumps(d))

@@ -1,6 +1,7 @@
 //! Public-key verification; no network or persistent state. Issuance is feature-gated.
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD as B64, Engine};
 use ed25519_dalek::{Signature, VerifyingKey};
+use curve25519_dalek::edwards::CompressedEdwardsY;
 use serde::{Deserialize, Serialize};
 use std::{collections::HashSet, time::{SystemTime, UNIX_EPOCH}};
 
@@ -87,11 +88,16 @@ fn message(kid: &str, payload: &str) -> Vec<u8> {
     let mut m = Vec::with_capacity(DOMAIN.len() + kid.len() + 1 + payload.len());
     m.extend_from_slice(DOMAIN); m.extend_from_slice(kid.as_bytes()); m.push(b'.'); m.extend_from_slice(payload.as_bytes()); m
 }
+// Shared hybrid policy: canonical encoding and non-small-order prime subgroup.
+fn strict_point(raw: &[u8; 32]) -> bool {
+    CompressedEdwardsY(*raw).decompress().is_some_and(|p|
+        p.compress().to_bytes() == *raw && !p.is_small_order() && p.is_torsion_free())
+}
 fn key(k: &str) -> Result<VerifyingKey, Status> {
     if k.len() != 43 { return Err(Status::InvalidInput); }
     let raw: [u8; 32] = decode(k).map_err(|_| Status::InvalidInput)?.try_into().map_err(|_| Status::InvalidInput)?;
+    if !strict_point(&raw) { return Err(Status::InvalidInput); }
     let key = VerifyingKey::from_bytes(&raw).map_err(|_| Status::InvalidInput)?;
-    if key.is_weak() { return Err(Status::InvalidInput); }
     Ok(key)
 }
 pub fn unix_now() -> Result<i64, Status> {
@@ -116,9 +122,17 @@ pub fn verify_at(r: &Request, now: i64) -> Result<Claims, Status> {
     let (Some("LK1"), Some(kid), Some(payload), Some(sig), None) = (parts.next(), parts.next(), parts.next(), parts.next(), parts.next()) else { return Err(Status::InvalidToken); };
     if !id(kid) || payload.is_empty() || sig.len() != 86 { return Err(Status::InvalidToken); }
     let k = r.trusted_keys.iter().find(|k| k.kid == kid).ok_or(Status::UnknownKey)?;
-    let signature = Signature::from_slice(&decode(sig)?).map_err(|_| Status::InvalidToken)?;
+    let raw_sig = decode(sig)?;
+    let signature = Signature::from_slice(&raw_sig).map_err(|_| Status::InvalidToken)?;
+    let r: &[u8; 32] = raw_sig[..32].try_into().map_err(|_| Status::InvalidToken)?;
+    if !strict_point(r) { return Err(Status::InvalidSignature); }
     key(&k.public_key)?.verify_strict(&message(kid, payload), &signature).map_err(|_| Status::InvalidSignature)?;
-    let c: Claims = serde_json::from_slice(&decode(payload)?).map_err(|_| Status::InvalidToken)?;
+    let raw_claims = decode(payload)?;
+    // serde derives can accept positional arrays for structs; LK1 requires objects.
+    if raw_claims.iter().copied().find(|b| !b.is_ascii_whitespace()) != Some(b'{') {
+        return Err(Status::InvalidToken);
+    }
+    let c: Claims = serde_json::from_slice(&raw_claims).map_err(|_| Status::InvalidToken)?;
     validate_claims(&c)?;
     if c.product != r.product { return Err(Status::WrongProduct); }
     if let Some(bound) = &c.device_id { if Some(bound.as_str()) != r.device_id.as_deref() { return Err(Status::WrongDevice); } }
@@ -137,6 +151,15 @@ pub fn verify_at(r: &Request, now: i64) -> Result<Claims, Status> {
 pub fn verify(r: &Request) -> Result<Claims, Status> { verify_at(r, unix_now()?) }
 pub fn verify_json_at(bytes: &[u8], now: i64) -> Status {
     if bytes.is_empty() || bytes.len() > MAX_REQUEST { return Status::InvalidInput; }
+    // Reject positional arrays at the request and trusted-key struct boundaries.
+    let shape: serde_json::Value = match serde_json::from_slice(bytes) {
+        Ok(v) => v, Err(_) => return Status::InvalidInput,
+    };
+    if !shape.is_object() || !shape.get("trusted_keys").and_then(|v|v.as_array())
+        .is_some_and(|keys|keys.iter().all(|k|k.is_object())) {
+        return Status::InvalidInput;
+    }
+    // Typed deserialization of original bytes (not Value) rejects duplicates.
     let r: Request = match serde_json::from_slice(bytes) { Ok(r) => r, Err(_) => return Status::InvalidInput };
     match verify_at(&r, now) { Ok(_) => Status::Valid, Err(e) => e }
 }

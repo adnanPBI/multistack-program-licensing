@@ -4,6 +4,8 @@ A standalone, Rust-first software licensing toolkit for native, mobile and JavaS
 
 ## Included
 
+- Explicit optional Python engine for applications where a Rust library cannot be shipped. Rust remains the default; see [hybrid integration](docs/HYBRID.md).
+
 - Rust public-key verifier (Ed25519), private issuer CLI, native C ABI and WebAssembly.
 - Shared Rust native managed activation, refresh, release, feature checking and crash-recovery rules. Host supplies TLS transport, secure atomic persistence and CSPRNG identity.
 - Source bindings for C, C++, C#, Python, Rust, Swift, Objective-C, Kotlin/JNI, JavaScript and TypeScript. JS includes an Electron adapter and separate managed lifecycle orchestrator calling actual Rust WASM.

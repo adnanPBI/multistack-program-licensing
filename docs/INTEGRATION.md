@@ -40,9 +40,7 @@ if (status == Status.Valid) { /* run export */ }
 
 Add `bindings/python/licensekit.py` to your app; load only an absolute trusted path to the Rust dynamic library. See the root README. For PyInstaller/Nuitka package the native binary in the correct architecture, restrict extraction/library paths, verify code signing and test frozen builds. Python checks can be patched; server-side authorization remains necessary for server resources.
 
-Pure-Python alternative: `bindings/python/licensekit_pure.py` verifies the same `LK1` format in-process with `cryptography`, no native library. It exposes the same `LicenseKit.check(...)`/`Status` surface plus `verify_json_at(bytes, now)` and `issue(kid, private_key, claims)` for tests. Use it where a Rust build is impractical, not as a replacement for server-side enforcement. Known gap: it does not reject small-order ("weak") trusted public keys, which the Rust core does; pin only keys you generated. Run `python tests/pure_python_verify.py` for its parity suite.
-
-Managed activation without the native library: `bindings/python/managed_pure.py` mirrors the host-driven lifecycle in `crates/core/src/managed.rs` and talks to the `server/` WSGI service (`activate`/`refresh`/`check`/`deactivate`), verifying every returned lease with `licensekit_pure`. It keeps ``managed.py``'s `Status` contract, takes an injectable clock/transport/store/identity, and enforces the same phase and lease rules. Run `python tests/managed/pure_client_acceptance.py` for the in-process end-to-end test against the real service.
+Python hybrid: see [HYBRID.md](HYBRID.md). Rust is the default. The optional Python engine uses PyNaCl/libsodium with the same strict key and signature policy as Rust and requires explicit selection; no verification denial or native load failure triggers fallback. Managed clients share the durable record format and require an exclusive operation lock for a storage namespace.
 
 ## Rust
 

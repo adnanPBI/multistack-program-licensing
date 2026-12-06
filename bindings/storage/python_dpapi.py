@@ -1,16 +1,21 @@
 """Windows current-user DPAPI store, one exclusive owner per private path."""
 import ctypes, ctypes.wintypes as w, hashlib, json, os, pathlib, tempfile
+from _namespace_lock import namespace_lock
 class Blob(ctypes.Structure):
     _fields_=[('cbData',w.DWORD),('pbData',ctypes.POINTER(ctypes.c_ubyte))]
 class DpapiStore:
     def __init__(self,path,namespace):
         self.path=pathlib.Path(path)
+        if not self.path.is_absolute(): raise ValueError('absolute private path required')
+        self.path=self.path.resolve()
         if os.name!='nt' or not self.path.is_absolute() or not self.path.parent.is_dir(): raise ValueError('Windows private absolute directory required')
         self.entropy=hashlib.sha256(('LicenseKit/v2/'+namespace).encode()).digest()
         self.crypt=ctypes.WinDLL('crypt32',use_last_error=True); self.kernel=ctypes.WinDLL('kernel32',use_last_error=True)
         for name in ('CryptProtectData','CryptUnprotectData'):
             fn=getattr(self.crypt,name);fn.argtypes=[ctypes.POINTER(Blob),ctypes.c_void_p,ctypes.POINTER(Blob),ctypes.c_void_p,ctypes.c_void_p,w.DWORD,ctypes.POINTER(Blob)];fn.restype=w.BOOL
         self.kernel.LocalFree.argtypes=[ctypes.c_void_p]; self.kernel.LocalFree.restype=ctypes.c_void_p
+    def operation_lock(self):
+        return namespace_lock(self.path.with_name(self.path.name + '.lock'))
     def _crypt(self,data,protect):
         def blob(b):
             a=(ctypes.c_ubyte*len(b)).from_buffer_copy(b);return Blob(len(b),a),a
