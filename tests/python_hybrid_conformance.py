@@ -40,7 +40,7 @@ class Conformance(unittest.TestCase):
         return mint_raw(cls.key, "conformance", json.dumps(claims, separators=(",", ":")).encode())
 
     def compare(self, data, expected=None):
-        raw = data if isinstance(data, bytes) else json.dumps(data, separators=(",", ":")).encode()
+        raw = data if isinstance(data, bytes) else json.dumps(data, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
         buf = ctypes.create_string_buffer(raw)
         native = Status(self.native.lib.lk_verify_json(buf, len(raw)))
         fallback = lk.verify_json(raw)
@@ -106,6 +106,7 @@ class Conformance(unittest.TestCase):
             with self.subTest(field=field,value=value):
                 self.compare(self.request | {field:value}, Status.INVALID_INPUT)
         self.compare(self.request | {"token":"é"*33000}, Status.INVALID_TOKEN)
+        self.compare(json.dumps(self.request | {"token":"é"*33000}).encode(), Status.INVALID_INPUT)
 
     def test_strict_curve_and_signature(self):
         raw_key = lk._decode(self.public)
