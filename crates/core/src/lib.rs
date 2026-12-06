@@ -124,8 +124,8 @@ pub fn verify_at(r: &Request, now: i64) -> Result<Claims, Status> {
     let k = r.trusted_keys.iter().find(|k| k.kid == kid).ok_or(Status::UnknownKey)?;
     let raw_sig = decode(sig)?;
     let signature = Signature::from_slice(&raw_sig).map_err(|_| Status::InvalidToken)?;
-    let r: &[u8; 32] = raw_sig[..32].try_into().map_err(|_| Status::InvalidToken)?;
-    if !strict_point(r) { return Err(Status::InvalidSignature); }
+    let signature_point: &[u8; 32] = raw_sig[..32].try_into().map_err(|_| Status::InvalidToken)?;
+    if !strict_point(signature_point) { return Err(Status::InvalidSignature); }
     key(&k.public_key)?.verify_strict(&message(kid, payload), &signature).map_err(|_| Status::InvalidSignature)?;
     let raw_claims = decode(payload)?;
     // serde derives can accept positional arrays for structs; LK1 requires objects.
